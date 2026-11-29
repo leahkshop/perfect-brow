@@ -79,7 +79,7 @@ const I18N = {
     set_vlen: "세로 길이", set_sublen: "서브 길이", set_skin: "피부 톤",
     set_edge_hd: "테두리 — 없어도 되는 덤",
     set_alpha: "투명도", set_reset: "기본으로", set_done: "완료",
-    set_vlines: "세로선",
+    set_vlines: "세로선", set_vw: "세로 굵기",
     set_prev_note: "가는 연결선 = 서브 라인(가로 자에서 이너선까지). 선 이름이 그 선이 눈썹에서 놓이는 자리에 붙어 있습니다. 피부 톤은 아래 바를 끌어 바꿉니다.",
     set_order: "가이드 순서", set_order_note: "▲▼ 로 순서를 바꾸고, 이름을 눌러 그 단계를 켜고 끕니다.",
     set_none: "없음", set_auto: "자동", set_light: "흰색", set_black: "검정", set_dark: "먹색",
@@ -257,7 +257,7 @@ const I18N = {
     set_vlen: "Vertical length", set_sublen: "Sub length", set_skin: "Skin tone",
     set_edge_hd: "Outline — optional extra",
     set_alpha: "Opacity", set_reset: "Defaults", set_done: "Done",
-    set_vlines: "Verticals",
+    set_vlines: "Verticals", set_vw: "V width",
     set_prev_note: "The thin connector is the sub line (ruler → inner line). Each name sits where that line lands on the brow. Drag the bar below to change skin tone.",
     set_order: "Guide order", set_order_note: "Reorder with ▲▼; tap a name to turn that step on or off.",
     set_none: "None", set_auto: "Auto", set_light: "White", set_black: "Black", set_dark: "Ink",
@@ -399,7 +399,7 @@ const t = (k) => (I18N[LANG] && I18N[LANG][k]) || I18N.ko[k] || k;
 
 /* 화면에 보여 주는 앱 버전 — ⚠️ 릴리스 때 sw.js 의 VERSION 과 **함께** 올리세요.
    폰(iOS PWA)은 캐시가 끈질겨서, 이 표시가 옛 버전이면 아직 업데이트 전입니다. */
-const APP_VERSION = "v3.76.0";
+const APP_VERSION = "v3.77.0";
 
 /* ═══ 가이드 플로우 (v1.42.0 · 원장님 지시 2026-08-21) ═══════════════════
    선의 **기본색은 전부 짙은 회색** — 고유색은 그 선이 "지금 차례"(가이드)이거나
@@ -740,7 +740,9 @@ const LOOK_DEF = { inner: "#A3E635", arch: "#5EEAD4", tail: "#2E8BFF",
                    edge: 0, edgeC: "none", weight: 0.75, hlen: 0.04, alpha: 0.55,
                    dragCore: "#FFFFFF", dragEdge: "none", dragW: 0.85, dragOp: 0.65,
                    doneC: "#FFFFFF", doneW: 0.85, doneOp: 0.65, subW: 1, subOp: 0.16,
-                   vlen: 1, subLen: 1 };
+                   vlen: 1, subLen: 1,
+                   /* v3.77.0 — 세로선 굵기·투명도 **배수** (1 = 예전 화면과 완전히 같은 그림). 잡은 선·놓은 선 상태에는 안 곱한다(그쪽 설정이 따로 있다). */
+                   vW: 1, vOp: 1 };
 /* 맨 위 3개 조합 — 첫 칸은 늘 「현재 세트」(지금 값), 나머지 둘은 상황별 추천 */
 const LOOK_COMBOS = [
   { id: "now",    name: "set_c_now",    desc: "set_c_now_d" },
@@ -794,9 +796,9 @@ const SEL_W = 1.3, SEL_OP = 0.25;
    ⛔ 값을 더 내리지 마세요(0.55). 더 내리면 「가이드를 끄면 전부 보인다」(1-40)가 무너집니다.
    ⛔ 고른 선의 색을 바꾸는 방식(A안)으로 되돌리지 마세요 — 사진 위에서 선 이름을 잃습니다. */
 const SEL_FADE = 0.55;
-function drawLive(frag, x1, y1, x2, y2, hex, w, cls, boost) {
+function drawLive(frag, x1, y1, x2, y2, hex, w, cls, boost, opMul) {
   const fade = (!S.guideOn && !S.intro && !boost) ? SEL_FADE : 1;
-  const op = (boost ? Math.min(1, S.look.alpha + SEL_OP) : S.look.alpha) * fade;
+  const op = (boost ? Math.min(1, S.look.alpha + SEL_OP) : S.look.alpha) * fade * (opMul != null ? opMul : 1);
   const ww = boost ? w * SEL_W : w;
   if (hasEdge()) drawLine(frag, x1, y1, x2, y2, edgeColorFor(hex),
                           ww * (1 + 2 * S.look.edge / 100), op * 0.9, cls);
@@ -991,6 +993,10 @@ const HALF_GREY = "#14161B", HALF_W = 1.0, HALF_OP = 0.5;
       세로선을 관통하므로 "이 선은 가로"가 읽힌다 (원장님이 빨간 펜으로 그어주신 길이를
       픽셀로 재서 45~55% → 50%로 확정)
    ⛔ 색 토막을 세로선에서 뚝 끊거나(ㄱ자로 돌아감), 조용한 세로선에 색 토막을 되살리지 마세요. */
+/* ⭐ v3.77.0 — 선 굵기·투명도 슬라이더 범위는 **다섯 종류(가로·세로·서브·잡은·놓은) 전부 동일**
+   (원장님 지시 2026-11-29 「굵기 1%~ · 세로선 서브선 가로선 잡은선 놓은선 모두 설정 동일하게」 · 「굵기는 지금 괜찮고 얇게 하는 것 더 추가」).
+   굵기 1~180% · 투명도 1~100%. ⛔ 종류마다 다른 하한을 다시 두지 말 것(회귀 235). */
+const LW_MIN = 0.01, LW_MAX = 1.8, LOP_MIN = 0.01;
 const VGREY_W = 1.7, VGREY_OP = 0.6;   // 조용한 세로선 — 얇은 참조선(1.0)보다는 분명한 한 줄
 const TAIL_EXT = true;                 // 꼬리 자 바깥의 얇은 회색 참조선 (v1.53.0 원장님 지시)
 /* ⚠️ v1.55.0 — 선의 상태는 **딱 세 가지** (원장님 지시 2026-08-22 · v1.51~1.54 의 혼합 폐지)
@@ -1210,6 +1216,8 @@ function renderGuides() {
     /* Center(v1) 는 얼굴 중심축이라 위아래 전체 길이 그대로 (BASELINE 1-7).
        이너(long)는 눈까지 길게, 아치선·아우터는 **눈썹 구간만 짧게** (v1.33.0 원장님 지시).
        라벨(캔버스 맨 위)까지는 아주 옅은 연결선만 남겨 라벨이 허공에 뜨지 않게 한다. */
+    /* v3.77.0 — 세로선 굵기·투명도 배수 (설정 vW/vOp · 기본 1) */
+    const vW = clamp(S.look.vW != null ? S.look.vW : 1, LW_MIN, LW_MAX), vOp = clamp(S.look.vOp != null ? S.look.vOp : 1, LOP_MIN, 1);
     for (const sp of V_SPECS) {
       if (!g[sp.vis]) continue;
       const sel = emph(sp);
@@ -1222,8 +1230,8 @@ function renderGuides() {
         if (full) {
           if (grabbed(sp)) { drawGrab(frag, x, 0, x, H, w); return; }
           if (settled(sp)) { drawDone(frag, x, 0, x, H, w); return; }            /* v1.95.0 놓은 선 */
-          if (sel) { drawLive(frag, x, 0, x, H, lc, w * S.look.weight, blinkOf(sp), boost(sp)); return; }
-          drawLine(frag, x, 0, x, H, lc, w, op); return;
+          if (sel) { drawLive(frag, x, 0, x, H, lc, w * S.look.weight * vW, blinkOf(sp), boost(sp), vOp); return; }
+          drawLine(frag, x, 0, x, H, lc, w * vW, op * vOp); return;
         }
         frag.appendChild(mk("line", {                       // 라벨 ↔ 선 연결 (헤일로 없음)
           x1: x, y1: 0, x2: x, y2: H, stroke: lc,
@@ -1233,8 +1241,8 @@ function renderGuides() {
            조용할 땐 **전체가 회색 한 줄** — 색과 토막이 없어 자의 색 토막과 헷갈리지 않는다 */
         if (grabbed(sp)) { drawGrab(frag, x, by0, x, by1, w); return; }
         if (settled(sp)) { drawDone(frag, x, by0, x, by1, w); return; }          /* v1.95.0 놓은 선 */
-        if (sel) { drawLive(frag, x, by0, x, by1, lc, w * S.look.weight, blinkOf(sp), boost(sp)); return; }
-        drawLine(frag, x, by0, x, by1, HALF_GREY, VGREY_W, VGREY_OP);
+        if (sel) { drawLive(frag, x, by0, x, by1, lc, w * S.look.weight * vW, blinkOf(sp), boost(sp), vOp); return; }
+        drawLine(frag, x, by0, x, by1, HALF_GREY, VGREY_W * vW, VGREY_OP * vOp);
       };
       const x = g[sp.key] * W;
       draw(x);
@@ -5588,6 +5596,12 @@ function buildLookUI() {
     $("doneOpVal").textContent = Math.round((L.doneOp != null ? L.doneOp : 1) * 100) + "%";
   }
   if ($("rngSubW")) {
+    if ($("rngVW")) {
+      $("rngVW").value = Math.round((L.vW != null ? L.vW : 1) * 100);
+      $("vWVal").textContent = Math.round((L.vW != null ? L.vW : 1) * 100) + "%";
+      $("rngVOp").value = Math.round((L.vOp != null ? L.vOp : 1) * 100);
+      $("vOpVal").textContent = Math.round((L.vOp != null ? L.vOp : 1) * 100) + "%";
+    }
     $("rngSubW").value = Math.round((L.subW != null ? L.subW : 1) * 100);
     $("subWVal").textContent = Math.round((L.subW != null ? L.subW : 1) * 100) + "%";
     $("rngSubOp").value = Math.round((L.subOp != null ? L.subOp : 0.16) * 100);
@@ -5713,7 +5727,7 @@ function lookPreview() {
   const svgP = $("lookPrev"); if (!svgP) return;
   const L = S.look, f = document.createDocumentFragment();
   const grabTab = S.lookTab === "grab";
-  const put = (x1, y1, x2, y2, hex, w, forceGrab) => {
+  const put = (x1, y1, x2, y2, hex, w, forceGrab, wMul = 1, opMul = 1) => {
     if (forceGrab === "done") {                       /* v1.95.0 — 놓은 선 미리보기 (drawDone 과 같은 규칙) */
       f.appendChild(mk("line", { x1, y1, x2, y2, stroke: L.doneC || "#FFFFFF",
         "stroke-width": w * (L.doneW != null ? L.doneW : 1),
@@ -5729,9 +5743,9 @@ function lookPreview() {
       return;
     }
     if (hasEdge()) f.appendChild(mk("line", { x1, y1, x2, y2, stroke: edgeColorFor(hex),
-      "stroke-width": w * (1 + 2 * L.edge / 100), "stroke-opacity": L.alpha * .9, "stroke-linecap": "round" }));
-    f.appendChild(mk("line", { x1, y1, x2, y2, stroke: hex, "stroke-width": w,
-      "stroke-opacity": L.alpha, "stroke-linecap": "round", class: "pv-ruler" }));
+      "stroke-width": w * wMul * (1 + 2 * L.edge / 100), "stroke-opacity": L.alpha * opMul * .9, "stroke-linecap": "round" }));
+    f.appendChild(mk("line", { x1, y1, x2, y2, stroke: hex, "stroke-width": w * wMul,
+      "stroke-opacity": L.alpha * opMul, "stroke-linecap": "round", class: "pv-ruler" }));
   };
   /* ⭐ v3.39.0 — **한 칸**만 그린다 (예전엔 밝은 피부·어두운 피부 두 칸). 피부 톤은 슬라이더. */
   {
@@ -5751,7 +5765,8 @@ function lookPreview() {
       const x = vx(k), c = groupColor(k) || specOf(k).color;
       f.appendChild(mk("line", { x1: x, y1: 42, x2: x, y2: y1, stroke: c,
         "stroke-width": 1, "stroke-opacity": .18 }));       /* 이름표까지 잇는 옅은 선 */
-      put(x, y1 - (y1 - 46) * vlen, x, y1, c, wOf(k), grabTab && k === "v6");
+      put(x, y1 - (y1 - 46) * vlen, x, y1, c, wOf(k), grabTab && k === "v6",
+          L.vW != null ? L.vW : 1, L.vOp != null ? L.vOp : 1);   /* v3.77.0 세로선 굵기·투명도 */
     });
     /* 가로 자 — 자는 세로선에서 **눈썹 쪽으로만** 뻗는다 (BASELINE 1-38) */
     const seg = {
@@ -5881,7 +5896,7 @@ $("rngSkin").addEventListener("input", (e) => {
    끄는 동안 미리보기와 실제 화면이 함께 변합니다 — 가로 길이와 같은 규칙입니다. */
 $("rngW").addEventListener("input", (e) => {
   /* v3.75.0 — 하한 0.6 → 0.1 (원장님 지시 2026-11-26 「굵기 10%부터」 · index.html rngW min=10 과 짝) */
-  S.look.weight = clamp(+e.target.value / 100, 0.1, 1.8);
+  S.look.weight = clamp(+e.target.value / 100, LW_MIN, LW_MAX);
   $("wVal").textContent = e.target.value + "%";
   lookPreview(); render();
 });
@@ -5894,20 +5909,33 @@ $("rngEdge").addEventListener("input", (e) => {
 $("rngEdge").addEventListener("change", () => { saveLook(); buildLookUI(); });
 $("rngAlpha").addEventListener("input", (e) => {
   /* v3.75.0 — 슬라이더 하한 50% → 10% (원장님 지시 2026-11-26 「투명도 10% 시작」) */
-  S.look.alpha = clamp(+e.target.value / 100, 0.1, 1);
+  S.look.alpha = clamp(+e.target.value / 100, LOP_MIN, 1);
   $("alphaVal").textContent = e.target.value + "%";
   lookPreview(); render();
 });
 $("rngAlpha").addEventListener("change", () => { saveLook(); buildLookUI(); });
+/* v3.77.0 — 세로선 굵기·투명도 (배수 · 기본 100%) */
+$("rngVW").addEventListener("input", (e) => {
+  S.look.vW = clamp(+e.target.value / 100, LW_MIN, LW_MAX);
+  $("vWVal").textContent = e.target.value + "%";
+  lookPreview(); render();
+});
+$("rngVW").addEventListener("change", () => { saveLook(); buildLookUI(); });
+$("rngVOp").addEventListener("input", (e) => {
+  S.look.vOp = clamp(+e.target.value / 100, LOP_MIN, 1);
+  $("vOpVal").textContent = e.target.value + "%";
+  lookPreview(); render();
+});
+$("rngVOp").addEventListener("change", () => { saveLook(); buildLookUI(); });
 /* v1.82.0 — 잡은 선 굵기 슬라이더. 끄는 동안 미리보기(잡은 선 탭)와 화면이 같이 변합니다 */
 $("rngDragW").addEventListener("input", (e) => {
-  S.look.dragW = clamp(+e.target.value / 100, 0.6, 1.8);
+  S.look.dragW = clamp(+e.target.value / 100, LW_MIN, LW_MAX);
   $("dragWVal").textContent = e.target.value + "%";
   lookPreview(); render();
 });
 $("rngDragW").addEventListener("change", () => { saveLook(); buildLookUI(); });
 $("rngDragOp").addEventListener("input", (e) => {
-  S.look.dragOp = +e.target.value / 100;
+  S.look.dragOp = clamp(+e.target.value / 100, LOP_MIN, 1);
   $("dragOpVal").textContent = e.target.value + "%";
   lookPreview(); render();
 });
@@ -5915,13 +5943,13 @@ $("rngDragOp").addEventListener("change", () => { saveLook(); buildLookUI(); });
 /* ⭐ v1.95.0 — 놓은 선 굵기·투명도 + 서브 라인 굵기·투명도 (원장님 지시 2026-08-29) */
 if ($("rngDoneW")) {
   $("rngDoneW").addEventListener("input", (e) => {
-    S.look.doneW = clamp(+e.target.value / 100, 0.3, 1.8);
+    S.look.doneW = clamp(+e.target.value / 100, LW_MIN, LW_MAX);
     $("doneWVal").textContent = e.target.value + "%";
     lookPreview(); render();
   });
   $("rngDoneW").addEventListener("change", () => { saveLook(); buildLookUI(); });
   $("rngDoneOp").addEventListener("input", (e) => {
-    S.look.doneOp = +e.target.value / 100;
+    S.look.doneOp = clamp(+e.target.value / 100, LOP_MIN, 1);
     $("doneOpVal").textContent = e.target.value + "%";
     lookPreview(); render();
   });
@@ -5929,13 +5957,13 @@ if ($("rngDoneW")) {
 }
 if ($("rngSubW")) {
   $("rngSubW").addEventListener("input", (e) => {
-    S.look.subW = clamp(+e.target.value / 100, 0.4, 3);
+    S.look.subW = clamp(+e.target.value / 100, LW_MIN, LW_MAX);
     $("subWVal").textContent = e.target.value + "%";
     lookPreview(); render();
   });
   $("rngSubW").addEventListener("change", () => { saveLook(); buildLookUI(); });
   $("rngSubOp").addEventListener("input", (e) => {
-    S.look.subOp = +e.target.value / 100;
+    S.look.subOp = clamp(+e.target.value / 100, LOP_MIN, 1);
     $("subOpVal").textContent = e.target.value + "%";
     lookPreview(); render();
   });

@@ -759,7 +759,10 @@ body.compact:not(.rot90) #lookTabBase input[type=range].slim{height:13px}
 body.compact:not(.rot90) #lookTabBase .pal button.sw{width:18px;height:18px}
 body.compact:not(.rot90) #lookTabBase .vpal .vgrp button.sw{width:16px;height:16px}
 body.compact:not(.rot90) .setnote{font-size:8.5px;line-height:1.25}
-body.compact:not(.rot90) .tabbar button{height:22px}
+body.compact:not(.rot90) .tabbar button{height:20px}
+/* v3.77.0 — 세로선 굵기·투명도 한 줄이 늘어 17px 넘쳤다 → 좁은 가로에서만 시트 여백·버튼을 조금 줄인다(회귀 136 · 235) */
+body.compact:not(.rot90) #mLook .sheet-in{max-height:99%;padding:5px 10px}
+body.compact:not(.rot90) #mLook .modal-row button{height:24px}
 body.compact:not(.rot90) .setblock{padding:2px 6px 1px}
 .setrow>.lb{width:52px;flex:none;font-size:10px;font-weight:700;color:var(--faint)}
 .seg{display:flex;gap:3px}
@@ -839,6 +842,27 @@ input[type=range].slim{flex:1;min-width:90px;accent-color:var(--a1)}
 .pal button.sw.none{background:rgba(255,255,255,.05);position:relative}
 .pal button.sw.none::after{content:"";position:absolute;left:2px;right:2px;top:50%;height:2px;
   background:rgba(255,120,130,.85);transform:rotate(-45deg)}
+/* ⭐ v3.77.0 — **설정 창 배경은 흰색** (원장님 지시 2026-11-29 「설정 흰색으로 변경」 → 확인: 「설정 창의 배경화면」).
+   설정 시트(#mLook)만 밝은 판으로 뒤집는다 — 토큰을 이 안에서만 덮어써 글자·테두리가 함께 어두워진다.
+   ⛔ 다른 모달(.modal)은 다크 그대로다(회귀 66). ⛔ 글자색을 밝은 색으로 되돌리지 말 것 — 흰 바탕에 안 보인다(회귀 235). */
+#mLook .sheet-in{--surface:#FFFFFF;--fg:#14161B;--muted:#4B5563;--faint:#4B5563;--hair:rgba(20,22,27,.16);--border:rgba(20,22,27,.16);
+  background:#FFFFFF;color:#14161B}
+#mLook .sheet-x{background:rgba(20,22,27,.06);color:#14161B}
+#mLook .seg button,#mLook .tabbar button{background:rgba(20,22,27,.05);color:rgba(20,22,27,.70)}
+#mLook .seg button.on,#mLook .tabbar button.on{background:var(--grad);color:var(--on-accent)}
+#mLook .combo button{background:rgba(20,22,27,.04);color:#14161B}
+#mLook .combo button.on{background:rgba(34,211,238,.12)}
+#mLook .setblock{background:rgba(20,22,27,.04)}
+#mLook .orow>.onm,#mLook .orow>.omv{background:rgba(20,22,27,.05)}
+#mLook .orow>.onm{color:#14161B}
+#mLook .orow>i,#mLook .orow>.omv{color:#0E7490}
+#mLook .pal button.sw{border-color:rgba(20,22,27,.28)}
+#mLook .pal button.sw.on{border-color:#14161B;box-shadow:0 0 0 2px rgba(20,22,27,.30),0 0 10px var(--glow)}
+#mLook .pal button.sw.none{background:rgba(20,22,27,.05)}
+#mLook input[type=range]::-webkit-slider-runnable-track{background:rgba(20,22,27,.20)}
+#mLook input[type=range]::-moz-range-track{background:rgba(20,22,27,.20)}
+#mLook input[type=range]::-webkit-slider-thumb{box-shadow:0 1px 4px rgba(0,0,0,.35)}
+#mLook .modal-row button:not(.pri),#mLook #lookAll:not(.on){background:rgba(20,22,27,.05);color:#14161B;border-color:rgba(20,22,27,.16)}
 /* ⛔⚠️ v1.59.0 → **v3.38.0 에서 뒤집힘.** v1.59.0 은 가짜 회전(rot90) 상태에서 시트도 함께 돌려
    가로 모양으로 맞췄었는데(「설정창 가로모드로」), 그 결과 세로 844px 를 회전된 폭(≈390px)으로
    욱여넣게 되어 글자가 전부 작아졌다. 원장님 지시 2026-09-03 「설정 내부의 글자 크기가 매우작아
@@ -1268,13 +1292,22 @@ body:not(.land) #railLang{display:none}
           <!-- v1.81.0 — **세로선 색은 따로** (원장님 지시 2026-08-27 「세로색 목록 추가」).
                세 가지(민트·먹색·흰색)만 — 세로선은 얼굴을 가로지르므로 색이 많으면 시끄럽습니다. -->
           <div class="setrow"><span class="lb" data-i18n="set_vlines">세로선</span><span class="pal vpal" id="swVAll"></span></div>
+          <!-- ⭐ v3.77.0 — 세로선 굵기·투명도 (원장님 지시 2026-11-29 「세로선 굵기 투명도 설정 없니? ·
+               세로선 서브선 가로선 잡은선 놓은선 모두 설정 동일하게」). 굵기 1~180% · 투명도 1~100% — 다섯 종류 전부 같은 범위.
+               기본 100%/100% = 예전 화면과 완전히 같은 그림입니다. -->
+          <div class="setrow"><span class="lb" data-i18n="set_vw">세로 굵기</span>
+            <input type="range" class="slim" id="rngVW" min="1" max="180" step="1" value="100">
+            <span id="vWVal" class="rngval">100%</span>
+            <span class="lb" style="width:auto;margin-left:6px" data-i18n="set_alpha">투명도</span>
+            <input type="range" class="slim" id="rngVOp" min="1" max="100" step="1" value="100">
+            <span id="vOpVal" class="rngval">100%</span></div>
           <!-- v1.83.0 — 굵기 · 투명도 · 길이는 **한 줄에 하나씩** (원장님 지시 2026-08-27).
                ⛔ 굵기와 가로 길이를 같은 줄에 다시 합치지 마세요 — 손가락이 옆 슬라이더를 잡습니다. -->
           <div class="setrow"><span class="lb" data-i18n="set_weight">선 굵기</span>
-            <input type="range" class="slim" id="rngW" min="10" max="180" step="5" value="80">
+            <input type="range" class="slim" id="rngW" min="1" max="180" step="1" value="80">
             <span id="wVal" class="rngval">80%</span></div>
           <div class="setrow"><span class="lb" data-i18n="set_alpha">투명도</span>
-            <input type="range" class="slim" id="rngAlpha" min="10" max="100" step="5" value="100">
+            <input type="range" class="slim" id="rngAlpha" min="1" max="100" step="1" value="100">
             <span id="alphaVal" class="rngval">100%</span></div>
           <div class="setrow"><span class="lb" data-i18n="set_hlen">가로 길이</span>
             <input type="range" class="slim" id="rngLen" min="8" max="60" step="2" value="28">
@@ -1288,10 +1321,10 @@ body:not(.land) #railLang{display:none}
           <!-- v1.95.0 — 서브 라인 = 자에서 이너선까지 잇는 옅은 연결선 (원장님 지시 2026-08-29).
                굵기·투명도만 — 색은 조용한 먹색 고정입니다 (시끄러우면 안 되는 선). -->
           <div class="setrow"><span class="lb" data-i18n="set_sub">서브 라인</span>
-            <input type="range" class="slim" id="rngSubW" min="40" max="300" step="10" value="100">
+            <input type="range" class="slim" id="rngSubW" min="1" max="180" step="1" value="100">
             <span id="subWVal" class="rngval">100%</span>
             <span class="lb" style="width:auto;margin-left:6px" data-i18n="set_alpha">투명도</span>
-            <input type="range" class="slim" id="rngSubOp" min="4" max="60" step="4" value="16">
+            <input type="range" class="slim" id="rngSubOp" min="1" max="100" step="1" value="16">
             <span id="subOpVal" class="rngval">16%</span></div>
           <!-- v3.39.0 — 서브 라인 길이 (원장님 지시 2026-09-03 「서브라인 길이 변경 추가」).
                0% 면 연결선이 사라지고 자만 남습니다. ⛔ 굵기·투명도와 같은 줄에 합치지 마세요
@@ -1314,10 +1347,10 @@ body:not(.land) #railLang{display:none}
           <!-- v1.82.0 — 잡은 선 굵기도 **슬라이더** (원장님 지시 2026-08-27 · 기본 선과 손에 익는 것을 맞춤).
                ⛔ 3단 세그먼트로 되돌리지 마세요 — 기본 선과 조작이 달라 손이 헷갈립니다. -->
           <div class="setrow"><span class="lb" data-i18n="set_weight">선 굵기</span>
-            <input type="range" class="slim" id="rngDragW" min="60" max="180" step="5" value="80">
+            <input type="range" class="slim" id="rngDragW" min="1" max="180" step="1" value="80">
             <span id="dragWVal" class="rngval">80%</span>
             <span class="lb" style="width:auto;margin-left:6px" data-i18n="set_alpha">투명도</span>
-            <input type="range" class="slim" id="rngDragOp" min="50" max="100" step="5" value="95">
+            <input type="range" class="slim" id="rngDragOp" min="1" max="100" step="1" value="95">
             <span id="dragOpVal" class="rngval">95%</span></div>
           <p class="setnote" data-i18n="set_grab_note">잡은 선 = 선을 손가락이나 조절 바로 움직이는 동안의 모습입니다. 손을 떼면 기본 선으로 돌아갑니다.</p>
           <!-- ⭐ v1.95.0 — **놓은 선** (원장님 지시 2026-08-29 「놓은선 기본 설정 추가 —
@@ -1327,10 +1360,10 @@ body:not(.land) #railLang{display:none}
             <div class="setblock-hd"><span data-i18n="set_dline_hd">놓은 선 — 체크를 마친 선</span></div>
             <div class="setrow"><span class="lb" data-i18n="set_color">색상</span><span class="pal" id="swDoneC"></span></div>
             <div class="setrow"><span class="lb" data-i18n="set_weight">선 굵기</span>
-              <input type="range" class="slim" id="rngDoneW" min="30" max="180" step="5" value="85">
+              <input type="range" class="slim" id="rngDoneW" min="1" max="180" step="1" value="85">
               <span id="doneWVal" class="rngval">85%</span>
               <span class="lb" style="width:auto;margin-left:6px" data-i18n="set_alpha">투명도</span>
-              <input type="range" class="slim" id="rngDoneOp" min="20" max="100" step="5" value="65">
+              <input type="range" class="slim" id="rngDoneOp" min="1" max="100" step="1" value="65">
               <span id="doneOpVal" class="rngval">65%</span></div>
           </div>
         </div>
