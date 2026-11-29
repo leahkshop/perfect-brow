@@ -399,7 +399,7 @@ const t = (k) => (I18N[LANG] && I18N[LANG][k]) || I18N.ko[k] || k;
 
 /* 화면에 보여 주는 앱 버전 — ⚠️ 릴리스 때 sw.js 의 VERSION 과 **함께** 올리세요.
    폰(iOS PWA)은 캐시가 끈질겨서, 이 표시가 옛 버전이면 아직 업데이트 전입니다. */
-const APP_VERSION = "v3.74.0";
+const APP_VERSION = "v3.75.0";
 
 /* ═══ 가이드 플로우 (v1.42.0 · 원장님 지시 2026-08-21) ═══════════════════
    선의 **기본색은 전부 짙은 회색** — 고유색은 그 선이 "지금 차례"(가이드)이거나
@@ -5880,7 +5880,8 @@ $("rngSkin").addEventListener("input", (e) => {
 /* v1.81.0 — 선 굵기 · 테두리 굵기 슬라이더 (원장님 지시 2026-08-27).
    끄는 동안 미리보기와 실제 화면이 함께 변합니다 — 가로 길이와 같은 규칙입니다. */
 $("rngW").addEventListener("input", (e) => {
-  S.look.weight = clamp(+e.target.value / 100, 0.6, 1.8);
+  /* v3.75.0 — 하한 0.6 → 0.1 (원장님 지시 2026-11-26 「굵기 10%부터」 · index.html rngW min=10 과 짝) */
+  S.look.weight = clamp(+e.target.value / 100, 0.1, 1.8);
   $("wVal").textContent = e.target.value + "%";
   lookPreview(); render();
 });
@@ -5892,7 +5893,8 @@ $("rngEdge").addEventListener("input", (e) => {
 });
 $("rngEdge").addEventListener("change", () => { saveLook(); buildLookUI(); });
 $("rngAlpha").addEventListener("input", (e) => {
-  S.look.alpha = +e.target.value / 100;
+  /* v3.75.0 — 슬라이더 하한 50% → 10% (원장님 지시 2026-11-26 「투명도 10% 시작」) */
+  S.look.alpha = clamp(+e.target.value / 100, 0.1, 1);
   $("alphaVal").textContent = e.target.value + "%";
   lookPreview(); render();
 });
