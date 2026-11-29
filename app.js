@@ -399,7 +399,7 @@ const t = (k) => (I18N[LANG] && I18N[LANG][k]) || I18N.ko[k] || k;
 
 /* 화면에 보여 주는 앱 버전 — ⚠️ 릴리스 때 sw.js 의 VERSION 과 **함께** 올리세요.
    폰(iOS PWA)은 캐시가 끈질겨서, 이 표시가 옛 버전이면 아직 업데이트 전입니다. */
-const APP_VERSION = "v3.75.0";
+const APP_VERSION = "v3.76.0";
 
 /* ═══ 가이드 플로우 (v1.42.0 · 원장님 지시 2026-08-21) ═══════════════════
    선의 **기본색은 전부 짙은 회색** — 고유색은 그 선이 "지금 차례"(가이드)이거나
@@ -7471,7 +7471,15 @@ function visibleLineKeys() {
    「끝난 뒤의 작업이어서 미러링 시 안내 숨김, 방해만 될 뿐」). 「N곳이 기준과 다릅니다 / N곳은 선을
    못 읽어 건너뜀」·「미러링 해제」·기준 쪽 바꿈 HUD 가 눈썹 한가운데를 가렸다. 판정은 화면의
    민트 깜빡임 자체가 말해 준다. 위쪽 작은 「밸런스 체킹중」(v3.15.0 지시)만 남긴다. */
+/* ⭐ v3.76.0 — **미러링 버튼 숨김** (원장님 지시 2026-11-29: 「미러링을 지금 숨겨둬라. 나중에 다시 완성되면 입힐 예정이다」).
+   기능 코드는 그대로 두고 **버튼만** 숨긴다 — 다시 입힐 때는 MIRROR_UI 를 true 로 바꾸면 끝(회귀 234 기대값도 함께).
+   ⛔ 왼쪽/오른쪽(기준 쪽) 버튼은 숨기지 않는다 — 미러링만이 아니라 AI 눈썹정렬이 어느 쪽 드로잉을 읽을지도 정한다(readDrawing refSide).
+   테스트는 window.__PB_MIRROR_UI 로 미러링 검사를 계속 돌린다(회귀 234 만 실제 숨김 상태로 본다). */
+const MIRROR_UI = false;
+const mirrorHidden = () => !MIRROR_UI && !window.__PB_MIRROR_UI;
+if (mirrorHidden()) document.body.classList.add("mirror-off");
 $("btnBalance").onclick = () => {
+  if (mirrorHidden()) return;
   if (S.balOn) { S.balOn = false; S.balance = null; S.balCurve = null; S.balAnim = null; S.balFrozen = null; render(); return; }
   /* ⭐ v3.47.0 — 미러링 전에 AI 보정을 한 번도 안 켰으면 자동값을 먼저 적용하고 판정한다 (원장님 지시 2026-09-04:
      「미러링 전에 픽셀 판정은 사진을 밝게 처리한 이후에」). 바는 안 띄운다 — 버튼을 누르면 보인다. */

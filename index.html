@@ -466,6 +466,9 @@ body.dock-tight .bright-dock #btnBrightness{min-width:38px;width:38px;padding:0 
    (원장님 지시 2026-09-02 「미러링도 ai기능이기 때문에 ai눈썹 정렬과 비슷한 컨셉의 버튼으로 변경」).
    v1.89.0 의 「이 그라데이션은 AI 버튼 하나뿐」 규칙은 원장님이 직접 넓히셨습니다 — AI 기능 = 이 색.
    켜짐(on) = 흰 테두리 링 + 더 밝게. */
+/* v3.76.0 — 미러링 숨김 (원장님 지시 2026-11-29 「미러링을 지금 숨겨둬라. 나중에 다시 완성되면 입힐 예정」).
+   app.js MIRROR_UI=false 가 body.mirror-off 를 붙인다. 다시 입힐 때는 MIRROR_UI 한 줄만 true 로. */
+body.mirror-off #mirrorDock{display:none!important}
 .mirror-dock .balbox{margin-left:0;padding:0;background:transparent;border:none}
 .mirror-dock #btnBalance{height:50px;min-width:52px;border-radius:13px;font-size:9.5px;font-weight:800;
   display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 7px;
