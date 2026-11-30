@@ -80,6 +80,9 @@ const I18N = {
     set_edge_hd: "테두리 — 없어도 되는 덤",
     set_alpha: "투명도", set_reset: "기본으로", set_done: "완료",
     set_vlines: "세로선", set_vw: "세로 굵기",
+    /* v3.82.0 — 설정 시트 정리 (원장님 지시 2026-11-30) */
+    set_hline_hd: "가로선 색", set_vline_hd: "세로선 색", set_kind_h: "가로선", set_kind_v: "세로선", set_kind_sub: "서브 라인",
+    set_k_w: "굵기", set_k_len: "길이", set_op_lo: "투명", set_op_hi: "짙게", set_pal_more: "다른 색 ▸", set_pal_less: "◂ 접기",
     set_prev_note: "가는 연결선 = 서브 라인(가로 자에서 이너선까지). 선 이름이 그 선이 눈썹에서 놓이는 자리에 붙어 있습니다. 피부 톤은 아래 바를 끌어 바꿉니다.",
     set_order: "가이드 순서", set_order_note: "▲▼ 로 순서를 바꾸고, 이름을 눌러 그 단계를 켜고 끕니다.",
     set_none: "없음", set_auto: "자동", set_light: "흰색", set_black: "검정", set_dark: "먹색",
@@ -258,6 +261,8 @@ const I18N = {
     set_edge_hd: "Outline — optional extra",
     set_alpha: "Opacity", set_reset: "Defaults", set_done: "Done",
     set_vlines: "Verticals", set_vw: "V width",
+    set_hline_hd: "Horizontal colour", set_vline_hd: "Vertical colour", set_kind_h: "Horizontal", set_kind_v: "Vertical", set_kind_sub: "Sub line",
+    set_k_w: "Width", set_k_len: "Length", set_op_lo: "Clear", set_op_hi: "Solid", set_pal_more: "More ▸", set_pal_less: "◂ Less",
     set_prev_note: "The thin connector is the sub line (ruler → inner line). Each name sits where that line lands on the brow. Drag the bar below to change skin tone.",
     set_order: "Guide order", set_order_note: "Reorder with ▲▼; tap a name to turn that step on or off.",
     set_none: "None", set_auto: "Auto", set_light: "White", set_black: "Black", set_dark: "Ink",
@@ -399,7 +404,7 @@ const t = (k) => (I18N[LANG] && I18N[LANG][k]) || I18N.ko[k] || k;
 
 /* 화면에 보여 주는 앱 버전 — ⚠️ 릴리스 때 sw.js 의 VERSION 과 **함께** 올리세요.
    폰(iOS PWA)은 캐시가 끈질겨서, 이 표시가 옛 버전이면 아직 업데이트 전입니다. */
-const APP_VERSION = "v3.80.0";
+const APP_VERSION = "v3.82.0";
 
 /* ═══ 가이드 플로우 (v1.42.0 · 원장님 지시 2026-08-21) ═══════════════════
    선의 **기본색은 전부 짙은 회색** — 고유색은 그 선이 "지금 차례"(가이드)이거나
@@ -1158,6 +1163,29 @@ function renderGuides() {
      얇은 선 색은 이너 선과 같은 중성색으로 통일한다. 이 선이 없으면 자가 공중에 떠 보인다. */
   {
     const HAIR = "#14161B";   // 옅은 연결선용 중성색 (v1.46.0 — 이너가 앰버가 되어 분리)
+    /* ⭐ v3.81.0 — **앞머리↔앞두께 연결 서브선** (원장님 지시 2026-11-30 「앞머리 앞두께 연결되는 선 서브선 추가」).
+       앞머리 자와 앞두께 자는 같은 이너선에서 눈썹 쪽으로 나란히 뻗는다. 두 자의 **바깥 끝**(이너선 반대쪽)을
+       세로로 이어 「ㄷ」 자 괄호를 만든다 — 이너선(안쪽)과 이 선(바깥쪽)이 두 자를 사각으로 닫아
+       앞머리 두께 구간이 한눈에 보인다. 굵기·투명도·색은 기존 서브 라인(subW/subOp · 먹색)과 **같은 값**이다.
+       ⛔ 두 자가 모두 보일 때만 그린다 — 한쪽을 숨기면 이어 줄 대상이 없다. 두 자의 y 차이가 2px 미만이면 그리지 않는다. */
+    if (g.frontVisible && g.frontThicknessVisible) {
+      const spF = specOf("front"), spT = specOf("frontThickness");
+      const yF = g.front * H, yT = g.frontThickness * H;
+      if (Math.abs(yF - yT) >= 2) {
+        const xi = g.v2 * W, xi2 = (2 * g.v1 - g.v2) * W;
+        const sF = segPx(spF), sT = segPx(spT);
+        [[sF[0], sT[0], xi], [sF[1], sT[1], xi2]].forEach(([a, b, tgt]) => {
+          if (a[1] - a[0] < 2 || b[1] - b[0] < 2) return;
+          /* 이너선에서 먼 쪽 끝 = 바깥 끝. 두 자는 같은 구간이라 같은 x 다 */
+          const farX = Math.abs(a[0] - tgt) > Math.abs(a[1] - tgt) ? a[0] : a[1];
+          frag.appendChild(mk("line", {
+            x1: farX, y1: yF, x2: farX, y2: yT, stroke: HAIR, "data-sub": "front-bridge",
+            "stroke-width": (S.look && S.look.subW) || 1,
+            "stroke-opacity": S.look && S.look.subOp != null ? S.look.subOp : 0.16,
+          }));
+        });
+      }
+    }
     for (const sp of H_SPECS) {
       if (!g[sp.vis]) continue;
       const y = g[sp.key] * H;
@@ -5514,6 +5542,59 @@ function lookSet(patch) {
   saveLook(); buildLookUI(); render(); updateButtons();
   if (typeof cycleLabel === "function") cycleLabel();
 }
+/* ⭐ v3.82.0 — **색상표 접기** (원장님 지시 2026-11-30 「선 모두 나열하지 말고 접어두고, 현재색만 두고,
+   접은것 펴기 하면 다른색 보기로 열어 볼수있게 해라」).
+   색상표 하나(.pal · 세로선은 .vgrp 하나씩)가 한 단위다. 접혀 있으면 **지금 색 하나 + 「다른 색」** 만 보인다.
+   · 「다른 색」 또는 지금 색을 누르면 펼쳐진다 · 펼친 채 색을 고르면 그 색을 넣고 다시 접힌다.
+   · 고른 색이 목록에 없으면(.on 없음) 접지 않는다 — 접으면 아무것도 안 보인다.
+   펼침 상태는 PAL_OPEN(세션 한정 · 저장 안 함) — 시트를 다시 열면 언제나 접힌 채 시작한다. */
+const PAL_OPEN = new Set();
+function foldPals() {
+  document.querySelectorAll("#mLook .pal").forEach((box) => {
+    const units = box.classList.contains("vpal") ? [...box.querySelectorAll(".vgrp")] : [box];
+    units.forEach((u, i) => {
+      const id = box.id + ":" + i;
+      const has = !!u.querySelector("button.sw.on");
+      const open = PAL_OPEN.has(id) || !has;
+      u.classList.toggle("folded", !open);
+      let m = u.querySelector(":scope > button.palmore");
+      if (!m) {
+        m = document.createElement("button");
+        m.type = "button"; m.className = "palmore";
+        m.onclick = (e) => { e.stopPropagation(); if (PAL_OPEN.has(id)) PAL_OPEN.delete(id); else PAL_OPEN.add(id); foldPals(); };
+        u.appendChild(m);
+      }
+      m.textContent = t(open ? "set_pal_less" : "set_pal_more");
+      m.hidden = !has;
+      if (!u.dataset.fw) {
+        u.dataset.fw = "1";
+        /* 캡처 단계 — 스와치 자신의 onclick(lookSet → buildLookUI)보다 먼저 돈다 */
+        u.addEventListener("click", (e) => {
+          const sw = e.target.closest && e.target.closest("button.sw");
+          if (!sw || !u.contains(sw)) return;
+          if (u.classList.contains("folded")) {           /* 접힌 채 지금 색을 누름 → 펼치기만 */
+            e.stopPropagation(); e.preventDefault();
+            PAL_OPEN.add(id); foldPals(); return;
+          }
+          PAL_OPEN.delete(id);                            /* 펼친 채 고름 → 넣고 다시 접힘 */
+        }, true);
+      }
+    });
+  });
+}
+/* ⭐ v3.82.0 — **가로선 · 세로선 · 서브 라인 중 하나를 골라 굵기·투명도·길이** (원장님 지시 2026-11-30).
+   고른 종류의 슬라이더 세 줄(kpane)만 보이고, 조절 블록의 배경색이 그 종류의 색 블록과 같아진다(가로=하늘 · 세로=살구 · 서브=회색).
+   세션 한정 — 시트를 처음 열면 가로선. */
+let LOOK_KIND = "h";
+function setLookKind(k) {
+  LOOK_KIND = k;
+  document.querySelectorAll("#segKind button").forEach((b) => b.classList.toggle("on", b.dataset.kind === k));
+  document.querySelectorAll("#blkAdj .kpane").forEach((p) => { p.hidden = p.dataset.kind !== k; });
+  const adj = $("blkAdj");
+  if (adj) { adj.classList.remove("kind-h", "kind-v", "kind-sub"); adj.classList.add("kind-" + k); }
+  if ($("blkH")) $("blkH").classList.toggle("cur", k === "h");
+  if ($("blkV")) $("blkV").classList.toggle("cur", k === "v");
+}
 function buildLookUI() {
   const L = S.look, nm = (p) => (LANG === "ko" ? p.ko : p.en);
   /* ① 조합 3개 — 첫 칸 「현재 세트」는 지금 값 그대로 */
@@ -5626,6 +5707,8 @@ function buildLookUI() {
     $("rngSkin").value = Math.round(pvSkin() * 100);
     $("skinVal").textContent = Math.round(pvSkin() * 100) + "%";
   }
+  foldPals();               /* v3.82.0 — 색상표는 지금 색만 */
+  setLookKind(LOOK_KIND);   /* v3.82.0 — 고른 종류의 슬라이더만 */
   lookPreview();
 }
 const HLEN_MIN = 0.04, HLEN_MAX = 0.30;
@@ -5799,7 +5882,7 @@ function lookPreview() {
   svgP.setAttribute("viewBox", `0 0 ${PV_W} ${PV_H}`);
   svgP.replaceChildren(f);
 }
-$("btnLook").onclick = () => { S.lookSnap = { ...S.look }; lookTab("base"); buildLookUI(); $("mLook").classList.add("on"); };
+$("btnLook").onclick = () => { S.lookSnap = { ...S.look }; PAL_OPEN.clear(); LOOK_KIND = "h"; lookTab("base"); buildLookUI(); $("mLook").classList.add("on"); };
 
 /* ═══ 조합 순환 버튼 (v1.58.0 · 원장님 지시 2026-08-23) ═══════════════════
    「가이드 오른쪽에 선 색변경 버튼 — 클릭 시 다른 추천 조합, 또 클릭 시 다른 조합」
@@ -5936,6 +6019,8 @@ if ($("rngDoneW")) {
   });
   $("rngDoneOp").addEventListener("change", () => { saveLook(); buildLookUI(); });
 }
+/* v3.82.0 — 가로선 · 세로선 · 서브 라인 고르기 (원장님 지시 2026-11-30) */
+document.querySelectorAll("#segKind button").forEach((b) => b.addEventListener("click", () => setLookKind(b.dataset.kind)));
 if ($("rngSubW")) {
   $("rngSubW").addEventListener("input", (e) => {
     S.look.subW = clamp(+e.target.value / 100, LW_MIN, LW_MAX);
