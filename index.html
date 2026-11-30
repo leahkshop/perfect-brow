@@ -755,15 +755,15 @@ body:not(.land) #railExtra{display:none}
 /* ⚠️ v3.39.0 — 좁은 **가로** 화면(아이폰 844×390)에서만 슬라이더를 한 치수 낮춥니다.
    세로 길이·서브 길이 두 줄이 늘면서 시트가 한 화면을 넘쳤습니다 — 시술 중 스크롤 금지(회귀 136).
    세로 모드(rot90)는 제외 — 거기서 글자·터치를 키운 것이 v3.38.0 의 핵심입니다. */
-body.compact:not(.rot90) #lookTabBase input[type=range].slim{height:13px}
-body.compact:not(.rot90) #lookTabBase .pal button.sw{width:18px;height:18px}
-body.compact:not(.rot90) #lookTabBase .vpal .vgrp button.sw{width:16px;height:16px}
-body.compact:not(.rot90) .setnote{font-size:8.5px;line-height:1.25}
-body.compact:not(.rot90) .tabbar button{height:20px}
+body.compact:not(.rot90):not(.tall) #lookTabBase input[type=range].slim{height:13px}
+body.compact:not(.rot90):not(.tall) #lookTabBase .pal button.sw{width:18px;height:18px}
+body.compact:not(.rot90):not(.tall) #lookTabBase .vpal .vgrp button.sw{width:16px;height:16px}
+body.compact:not(.rot90):not(.tall) .setnote{font-size:8.5px;line-height:1.25}
+body.compact:not(.rot90):not(.tall) .tabbar button{height:20px}
 /* v3.77.0 — 세로선 굵기·투명도 한 줄이 늘어 17px 넘쳤다 → 좁은 가로에서만 시트 여백·버튼을 조금 줄인다(회귀 136 · 235) */
-body.compact:not(.rot90) #mLook .sheet-in{max-height:99%;padding:5px 10px}
-body.compact:not(.rot90) #mLook .modal-row button{height:24px}
-body.compact:not(.rot90) .setblock{padding:2px 6px 1px}
+body.compact:not(.rot90):not(.tall) #mLook .sheet-in{max-height:99%;padding:5px 10px}
+body.compact:not(.rot90):not(.tall) #mLook .modal-row button{height:24px}
+body.compact:not(.rot90):not(.tall) .setblock{padding:2px 6px 1px}
 .setrow>.lb{width:52px;flex:none;font-size:10px;font-weight:700;color:var(--faint)}
 .seg{display:flex;gap:3px}
 .seg button{height:24px;padding:0 8px;border-radius:8px;font-size:10px;font-weight:700;
@@ -871,62 +871,66 @@ input[type=range].slim{flex:1;min-width:90px;accent-color:var(--a1)}
    .sheet 는 body 직속 fixed 라 원래도 회전을 상속받지 않으므로, 그냥 아무 것도 안 하면(transform 없음)
    실제(세로) 뷰포트 그대로 뜬다 — 세로 844px 를 그대로 쓸 수 있어 아래 블록에서 글자·터치 크기를 키운다.
    ⛔ 이 자리에 v1.59.0 의 rotate(90deg) 블록을 되살리지 마세요 — 다시 작아집니다. */
-body.rot90 .sheet-in{width:min(480px,94vw);max-height:92vh}
+body.rot90 .sheet-in,body.tall .sheet-in{width:min(480px,94vw);max-height:92vh}
+/* ⭐ v3.78.0 — 위 세로 시트 규칙은 **body.tall** 에도 똑같이 걸린다 (원장님 지시 2026-11-30 「아직도 세로 버젼으로 안 들어온다」).
+   body.tall = 실제 뷰포트가 세로(높이 > 폭)일 때 — 컴퓨터 브라우저 창을 세로로 좁혔을 때·폰 사진 선택 화면 등
+   rot90 이 아닌 세로 화면. 예전엔 rot90(터치 기기 + 편집 중)일 때만 세로 시트라, 컴퓨터 세로 창에서는
+   가로 2단 시트가 그대로 떠 오른쪽이 잘렸다. 시트는 회전과 무관하게 실제 뷰포트를 쓰므로 기준도 실제 뷰포트다. */
 /* v3.38.0 — 좁은 세로 화면에서는 미리보기·조합카드(왼쪽 칸)와 탭·슬라이더(오른쪽 칸)를
    나란히 두면 각 칸이 200px 안팎으로 눌린다 — 세로로 쌓아 폭을 전부 쓴다. */
 /* ⚠️ minmax(0,1fr) 필수 — 그냥 1fr 이면 그리드 항목의 기본 min-width:auto 때문에
    내용(스와치 줄·슬라이더 줄 등)이 안 줄어들고 트랙 자체가 내용 폭까지 부풀어(542px 등)
    시트 오른쪽이 화면 밖으로 잘려 나갑니다 (CSS Grid 블로우아웃). */
-body.rot90 .setcols{grid-template-columns:minmax(0,1fr);gap:14px}
+body.rot90 .setcols,body.tall .setcols{grid-template-columns:minmax(0,1fr);gap:14px}
 /* ⭐ v3.40.0 — 예시 눈썹(미리보기 칸)을 세로 모드에서 시트 스크롤 상단에 고정 (원장님 지시
    2026-09-03 「설정에서 스크롤 다운하면 위 예시 눈썹이 안보인다 · 예시 눈썹은 고정하고 그
    아래부터 스크롤」). 스크롤 컨테이너는 .sheet-in(overflow:auto) — 그 안에서 이 칸만
    position:sticky 로 붙이면 탭·슬라이더(오른쪽/아래 칸)만 이 밑으로 흘러간다.
    background 는 뒤에서 스크롤되는 내용이 비치지 않도록 필수. */
-body.rot90 #lookPrevCol{position:sticky;top:0;z-index:3;background:var(--surface);
+body.rot90 #lookPrevCol,body.tall #lookPrevCol{position:sticky;top:0;z-index:3;background:var(--surface);
   padding-bottom:6px;margin-bottom:2px}
 /* v3.38.0 — 세로 모드는 세로 공간이 넉넉하므로(844px) 라벨·탭·스와치·슬라이더를 전반적으로
    1.4~1.6배 키운다 — 「변경하고자 하는 선의 글자」가 커지는 것이 이번 지시의 핵심이다. */
-body.rot90 .sheet-hd h3{font-size:19px}
-body.rot90 .sheet-x{width:36px;height:36px;font-size:17px;border-radius:10px}
-body.rot90 .tabbar button{height:40px;font-size:15px;border-radius:11px}
-body.rot90 .setrow{gap:8px;margin:5px 0;flex-wrap:wrap;row-gap:6px}
-body.rot90 #lookTabBase .setrow{margin:4px 0}
-body.rot90 .setrow>.lb{width:78px;font-size:14px}
-body.rot90 .seg button{height:34px;padding:0 12px;font-size:13px;border-radius:10px}
+body.rot90 .sheet-hd h3,body.tall .sheet-hd h3{font-size:19px}
+body.rot90 .sheet-x,body.tall .sheet-x{width:36px;height:36px;font-size:17px;border-radius:10px}
+body.rot90 .tabbar button,body.tall .tabbar button{height:40px;font-size:15px;border-radius:11px}
+body.rot90 .setrow,body.tall .setrow{gap:8px;margin:5px 0;flex-wrap:wrap;row-gap:6px}
+body.rot90 #lookTabBase .setrow,body.tall #lookTabBase .setrow{margin:4px 0}
+body.rot90 .setrow>.lb,body.tall .setrow>.lb{width:78px;font-size:14px}
+body.rot90 .seg button,body.tall .seg button{height:34px;padding:0 12px;font-size:13px;border-radius:10px}
 /* ⚠️ v3.38.0 — 잡은선/놓은선 탭의 「테두리」 줄은 스와치가 10개(일반 8색+흰 2번째+없음)라
    한 줄 32px 스와치로는 시트 폭을 넘어간다(365px > 트랙 폭). 줄바꿈 허용. */
-body.rot90 .pal{flex-wrap:wrap;row-gap:8px}
-body.rot90 .pal button.sw{width:32px;height:32px}
-body.rot90 #lookTabBase .pal button.sw{width:30px;height:30px}
+body.rot90 .pal,body.tall .pal{flex-wrap:wrap;row-gap:8px}
+body.rot90 .pal button.sw,body.tall .pal button.sw{width:32px;height:32px}
+body.rot90 #lookTabBase .pal button.sw,body.tall #lookTabBase .pal button.sw{width:30px;height:30px}
 /* ⚠️ v3.38.0 — 세로 모드 좁은 폭에서 이너·아치V 두 묶음이 한 줄에 다 안 들어가 화면 밖으로
    잘려나갔다(swVAll 446px > 시트 폭). vpal 도 줄바꿈 허용. */
-body.rot90 .vpal{gap:13px;flex-wrap:wrap;row-gap:8px}
-body.rot90 .vpal .vgrp{gap:6px}
-body.rot90 .vpal .vgrp>b{font-size:12.5px}
-body.rot90 .vpal .vgrp button.sw{width:28px;height:28px}
-body.rot90 #lookTabBase .vpal .vgrp button.sw{width:27px;height:27px}
-body.rot90 .sheet input[type=range]{height:34px}
-body.rot90 #lookTabBase input[type=range].slim{height:28px}
-body.rot90 .sheet input[type=range]::-webkit-slider-thumb{width:28px;height:28px;margin-top:-11px}
-body.rot90 .sheet input[type=range]::-moz-range-thumb{width:26px;height:26px}
-body.rot90 .rngval{font-size:14px;width:46px}
-body.rot90 #lookAll{height:34px;padding:0 12px;font-size:13px;border-radius:10px}
-body.rot90 .setnote{font-size:12.5px;line-height:1.5}
-body.rot90 .setblock{padding:6px 10px 5px;border-radius:11px}
-body.rot90 .setblock-hd{font-size:12px}
-body.rot90 .combo b{font-size:14px}
-body.rot90 .combo i{display:block;font-size:11.5px}
-body.rot90 .combo button{min-height:46px;padding:6px 9px}
-body.rot90 .combo em s{width:11px;height:11px}
-body.rot90 .combo.mini button{min-height:0;padding:5px 8px}
-body.rot90 .combo.mini b{font-size:12.5px}
-body.rot90 .combo.mini i{display:none}
-body.rot90 .orow{height:34px;gap:6px}
-body.rot90 .orow>i{width:22px;font-size:14px}
-body.rot90 .orow>.onm{height:32px;font-size:14px;padding:0 11px}
-body.rot90 .orow>.omv{width:30px;height:30px;font-size:14px}
-body.rot90 .modal-row button{height:40px;font-size:15px}
+body.rot90 .vpal,body.tall .vpal{gap:13px;flex-wrap:wrap;row-gap:8px}
+body.rot90 .vpal .vgrp,body.tall .vpal .vgrp{gap:6px}
+body.rot90 .vpal .vgrp>b,body.tall .vpal .vgrp>b{font-size:12.5px}
+body.rot90 .vpal .vgrp button.sw,body.tall .vpal .vgrp button.sw{width:28px;height:28px}
+body.rot90 #lookTabBase .vpal .vgrp button.sw,body.tall #lookTabBase .vpal .vgrp button.sw{width:27px;height:27px}
+body.rot90 .sheet input[type=range],body.tall .sheet input[type=range]{height:34px}
+body.rot90 #lookTabBase input[type=range].slim,body.tall #lookTabBase input[type=range].slim{height:28px}
+body.rot90 .sheet input[type=range]::-webkit-slider-thumb,body.tall .sheet input[type=range]::-webkit-slider-thumb{width:28px;height:28px;margin-top:-11px}
+body.rot90 .sheet input[type=range]::-moz-range-thumb,body.tall .sheet input[type=range]::-moz-range-thumb{width:26px;height:26px}
+body.rot90 .rngval,body.tall .rngval{font-size:14px;width:46px}
+body.rot90 #lookAll,body.tall #lookAll{height:34px;padding:0 12px;font-size:13px;border-radius:10px}
+body.rot90 .setnote,body.tall .setnote{font-size:12.5px;line-height:1.5}
+body.rot90 .setblock,body.tall .setblock{padding:6px 10px 5px;border-radius:11px}
+body.rot90 .setblock-hd,body.tall .setblock-hd{font-size:12px}
+body.rot90 .combo b,body.tall .combo b{font-size:14px}
+body.rot90 .combo i,body.tall .combo i{display:block;font-size:11.5px}
+body.rot90 .combo button,body.tall .combo button{min-height:46px;padding:6px 9px}
+body.rot90 .combo em s,body.tall .combo em s{width:11px;height:11px}
+body.rot90 .combo.mini button,body.tall .combo.mini button{min-height:0;padding:5px 8px}
+body.rot90 .combo.mini b,body.tall .combo.mini b{font-size:12.5px}
+body.rot90 .combo.mini i,body.tall .combo.mini i{display:none}
+body.rot90 .orow,body.tall .orow{height:34px;gap:6px}
+body.rot90 .orow>i,body.tall .orow>i{width:22px;font-size:14px}
+body.rot90 .orow>.onm,body.tall .orow>.onm{height:32px;font-size:14px;padding:0 11px}
+body.rot90 .orow>.omv,body.tall .orow>.omv{width:30px;height:30px;font-size:14px}
+body.rot90 .modal-row button,body.tall .modal-row button{height:40px;font-size:15px}
 body:not(.land) #railLang{display:none}
 
 /* Modal */

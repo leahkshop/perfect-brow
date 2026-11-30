@@ -399,7 +399,7 @@ const t = (k) => (I18N[LANG] && I18N[LANG][k]) || I18N.ko[k] || k;
 
 /* 화면에 보여 주는 앱 버전 — ⚠️ 릴리스 때 sw.js 의 VERSION 과 **함께** 올리세요.
    폰(iOS PWA)은 캐시가 끈질겨서, 이 표시가 옛 버전이면 아직 업데이트 전입니다. */
-const APP_VERSION = "v3.77.0";
+const APP_VERSION = "v3.78.0";
 
 /* ═══ 가이드 플로우 (v1.42.0 · 원장님 지시 2026-08-21) ═══════════════════
    선의 **기본색은 전부 짙은 회색** — 고유색은 그 선이 "지금 차례"(가이드)이거나
@@ -7897,6 +7897,8 @@ function applyLayout() {
   document.body.classList.toggle("picking", !!S.picking);
 
   document.body.classList.toggle("rot90", rot);
+  /* v3.78.0 — 실제 뷰포트가 세로면 설정 시트도 세로판(1열·큰 글자). rot90 과 무관 (index.html body.tall) */
+  document.body.classList.toggle("tall", window.innerHeight > window.innerWidth);
   const w = rot ? window.innerHeight : window.innerWidth;
   const h = rot ? window.innerWidth : window.innerHeight;
   document.body.classList.toggle("land", w > h);
