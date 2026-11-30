@@ -399,7 +399,7 @@ const t = (k) => (I18N[LANG] && I18N[LANG][k]) || I18N.ko[k] || k;
 
 /* 화면에 보여 주는 앱 버전 — ⚠️ 릴리스 때 sw.js 의 VERSION 과 **함께** 올리세요.
    폰(iOS PWA)은 캐시가 끈질겨서, 이 표시가 옛 버전이면 아직 업데이트 전입니다. */
-const APP_VERSION = "v3.78.0";
+const APP_VERSION = "v3.80.0";
 
 /* ═══ 가이드 플로우 (v1.42.0 · 원장님 지시 2026-08-21) ═══════════════════
    선의 **기본색은 전부 짙은 회색** — 고유색은 그 선이 "지금 차례"(가이드)이거나
@@ -735,14 +735,20 @@ const LOOK_KEY = "pb_look_v1";
    · vlen   = 세로선 길이 (1 = 지금까지의 길이 · 줄이면 **아래끝은 그대로, 윗끝이 아래로**)
    · subLen = 서브 라인 길이 (1 = 자 끝에서 이너선까지 전부 · 줄이면 자 쪽만 남는다)
    ⛔ 기본값 1 = 예전 화면과 완전히 같은 그림입니다. 다른 값으로 바꾸지 마세요. */
-const LOOK_DEF = { inner: "#A3E635", arch: "#5EEAD4", tail: "#2E8BFF",
-                   vInner: "#5EEAD4", vArch: "#14161B", vTail: "#14161B",
-                   edge: 0, edgeC: "none", weight: 0.75, hlen: 0.04, alpha: 0.55,
-                   dragCore: "#FFFFFF", dragEdge: "none", dragW: 0.85, dragOp: 0.65,
-                   doneC: "#FFFFFF", doneW: 0.85, doneOp: 0.65, subW: 1, subOp: 0.16,
+/* ⭐⭐⭐ v3.80.0 — **원장님이 다시 확정한 기본값** (2026-11-30 「기본 설정 이것으로 변경해라」 · 설정 화면 스크린샷 2장 판독)
+   · 기본 선 색: 이너 = **먹** · 아치 = **파랑** · 꼬리 = **보라** / 세로선 셋 다 **먹**
+   · 세로 굵기 42% · 세로 투명도 42% · 선 굵기 43% · 투명도 55% · 가로 길이 8%(0.04) · 세로 길이·서브 100% · 서브 투명도 16% · 테두리 없음
+   · 잡은 선 = **먹 심** · 테두리 없음 · 굵기 36% · 투명도 52%
+   · 놓은 선 = **먹** · 굵기 23% · 투명도 18%
+   ⛔ 값을 바꾸려면 원장님 확인을 먼저 받으세요. 회귀 112 가 이 값을 통째로 잠급니다. */
+const LOOK_DEF = { inner: "#14161B", arch: "#2E8BFF", tail: "#A855F7",
+                   vInner: "#14161B", vArch: "#14161B", vTail: "#14161B",
+                   edge: 0, edgeC: "none", weight: 0.43, hlen: 0.04, alpha: 0.55,
+                   dragCore: "#14161B", dragEdge: "none", dragW: 0.36, dragOp: 0.52,
+                   doneC: "#14161B", doneW: 0.23, doneOp: 0.18, subW: 1, subOp: 0.16,
                    vlen: 1, subLen: 1,
-                   /* v3.77.0 — 세로선 굵기·투명도 **배수** (1 = 예전 화면과 완전히 같은 그림). 잡은 선·놓은 선 상태에는 안 곱한다(그쪽 설정이 따로 있다). */
-                   vW: 1, vOp: 1 };
+                   /* v3.77.0 — 세로선 굵기·투명도 **배수**. v3.80.0 원장님 기본 42% · 42%. 잡은 선·놓은 선 상태에는 안 곱한다. */
+                   vW: 0.42, vOp: 0.42 };
 /* 맨 위 3개 조합 — 첫 칸은 늘 「현재 세트」(지금 값), 나머지 둘은 상황별 추천 */
 const LOOK_COMBOS = [
   { id: "now",    name: "set_c_now",    desc: "set_c_now_d" },
@@ -5646,8 +5652,13 @@ const HLEN_MIN = 0.04, HLEN_MAX = 0.30;
 const PV_UP = [[0, .765], [.04, .63], [.10, .50], [.18, .40], [.28, .31], [.40, .235], [.53, .21], [.66, .24], [.80, .31], [.92, .38], [1, .42]];
 const PV_LO = [[0, .785], [.04, .72], [.10, .665], [.18, .625], [.28, .59], [.40, .555], [.53, .545], [.66, .565], [.80, .615], [.92, .685], [1, .735]];
 /* 각 선이 이 눈썹 위에서 **실제로 놓이는 자리** — 위 윤곽에서 그대로 뽑은 값 */
-const PV_Y = { h2: .21, frontThickness: .40, archThickness: .545, front: .71, h3: .785 };
-const PV_X = { v4: .02, v6: .28, v2: .98 };
+/* ⭐ v3.79.0 — 미리보기 바탕이 **실제 눈썹 사진**(brow-preview.jpg)이 되면서 선 자리도 그 사진의 눈썹에 맞췄다
+   (원장님 지시 2026-11-30 「내부 설정 이미지 이것으로 변경」). 원본 1254² 사진을 좌우 반전(이너가 오른쪽)
+   → (1,186)~(1001,1075) 잘라 360×320 에 꽉 채움 = 사진 좌표 × 0.36 이동(-91,-67). 아래 값은 그 사진에서 잰 자리:
+   꼬리 끝 x935 · 아치선 x690 · 이너 x210 / 아치엣지 위 y430 · 아치두께 y526 · 앞두께 y475 · 앞머리 y585 · 꼬리 y552.
+   ⛔ 사진을 바꾸면 이 값도 다시 재야 한다 — 선이 눈썹에서 떠 보인다. */
+const PV_Y = { h2: .222, frontThickness: .329, archThickness: .45, front: .589, h3: .511 };
+const PV_X = { v4: -.017, v6: .34, v2: 1.019 };
 const PV_W = 360, PV_H = 320;          /* 한 칸 크기 (두 칸 = 720 × 320) */
 const pvAt = (arr, t) => {
   for (let k = 0; k < arr.length - 1; k++) {
@@ -5683,42 +5694,12 @@ const pvMix = (a, b, t) => {
 };
 /* 한 칸 — 피부 + 눈썹 드로잉 + 눈 */
 function pvBrowArt(f, x0, tone) {
-  const dark = tone >= 0.5;                     /* 털결·눈동자처럼 두 값만 쓰는 곳의 기준 */
-  const skin = pvMix("#EAC6A6", "#6E4C38", tone);
-  const shade = pvMix("#D6AC86", "#4E3327", tone);
-  const ink = pvMix("#3A2A20", "#1E1310", tone);
-  f.appendChild(mk("rect", { x: x0, y: 0, width: PV_W, height: PV_H, fill: skin }));
-  /* 평평한 색판으로 보이지 않게 — 관자놀이·눈두덩 그늘 */
-  f.appendChild(mk("ellipse", { cx: x0 + PV_W * .55, cy: PV_H * 1.3, rx: PV_W * .8, ry: PV_H * .68,
-                                fill: shade, "fill-opacity": .45 }));
-  f.appendChild(mk("ellipse", { cx: x0 + PV_W * .02, cy: PV_H * .45, rx: PV_W * .2, ry: PV_H * .8,
-                                fill: shade, "fill-opacity": .3 }));
-  const b = pvBox(x0);
-  const pt = (t, up) => [b.x + t * b.w, b.y + pvAt(up ? PV_UP : PV_LO, t) * b.h];
-  const pstr = (t, up) => pt(t, up).map((v) => v.toFixed(1)).join(",");
-  const d = "M " + PV_UP.map(([t]) => pstr(t, true)).join(" L ")
-          + " L " + PV_LO.slice().reverse().map(([t]) => pstr(t, false)).join(" L ") + " Z";
-  /* 파우더 번짐 → 진한 심 (PMU 드로잉의 결) */
-  f.appendChild(mk("path", { d, fill: ink, "fill-opacity": .18, stroke: ink,
-                             "stroke-opacity": .14, "stroke-width": 5, "stroke-linejoin": "round" }));
-  f.appendChild(mk("path", { d, fill: ink, "fill-opacity": .93 }));
-  /* 털결 — 꼬리 쪽으로 눕는다 */
-  for (let i = 1; i < 30; i++) {
-    const t = .04 + (i / 30) * .93;
-    const [x1, y1] = pt(t, false), [x2, y2] = pt(t, true);
-    f.appendChild(mk("line", { x1: x1 + 3, y1: y1 - 1.5, x2: x2 - 4, y2: y2 + 1.5,
-      stroke: dark ? "#0C0806" : "#20150E", "stroke-opacity": .45, "stroke-width": 1.5, "stroke-linecap": "round" }));
-  }
-  /* 눈 — 「이 선이 눈썹의 어디냐」를 얼굴로 읽히게 하는 최소한의 기준 */
-  const ex = b.x + b.w * .46, ey = 254, ew = 52, eh = 11;
-  f.appendChild(mk("path", { d: `M ${ex - ew} ${ey} Q ${ex} ${ey - eh} ${ex + ew} ${ey} Q ${ex} ${ey + eh} ${ex - ew} ${ey} Z`,
-    fill: dark ? "#E4D8CD" : "#FAF4ED", "fill-opacity": .9 }));
-  f.appendChild(mk("circle", { cx: ex + 4, cy: ey, r: 7.5, fill: "#4A3527" }));
-  f.appendChild(mk("circle", { cx: ex + 4, cy: ey, r: 3.2, fill: "#120C08" }));
-  f.appendChild(mk("path", { d: `M ${ex - ew} ${ey} Q ${ex} ${ey - eh - 1.5} ${ex + ew} ${ey}`,
-    fill: "none", stroke: ink, "stroke-opacity": .7, "stroke-width": 2.4, "stroke-linecap": "round" }));
-  f.appendChild(mk("path", { d: `M ${ex - ew * .8} ${ey - 22} Q ${ex} ${ey - 30} ${ex + ew * .9} ${ey - 20}`,
-    fill: "none", stroke: ink, "stroke-opacity": .18, "stroke-width": 2 }));   /* 쌍꺼풀 결 */
+  /* ⭐ v3.79.0 — 그림 대신 **실제 눈썹 사진** (원장님 지시 2026-11-30). 피부 톤 슬라이더는 사진 위에
+     짙은 갈색을 곱하기(multiply)로 얹어 어두운 피부를 흉내 낸다 — 0% = 사진 그대로. */
+  f.appendChild(mk("image", { href: "brow-preview.jpg", x: x0, y: 0, width: PV_W, height: PV_H,
+                              preserveAspectRatio: "xMidYMid slice", class: "pv-photo" }));
+  if (tone > 0) f.appendChild(mk("rect", { x: x0, y: 0, width: PV_W, height: PV_H, fill: "#5A3826",
+                                           "fill-opacity": (tone * 0.85).toFixed(3), style: "mix-blend-mode:multiply" }));
 }
 
 /* 미리보기 — 왼쪽 밝은 피부 / 오른쪽 어두운 피부. 두 칸 모두 **같은 눈썹** 위에
