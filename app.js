@@ -402,7 +402,7 @@ const t = (k) => (I18N[LANG] && I18N[LANG][k]) || I18N.ko[k] || k;
 
 /* 화면에 보여 주는 앱 버전 — ⚠️ 릴리스 때 sw.js 의 VERSION 과 **함께** 올리세요.
    폰(iOS PWA)은 캐시가 끈질겨서, 이 표시가 옛 버전이면 아직 업데이트 전입니다. */
-const APP_VERSION = "v3.86.0";
+const APP_VERSION = "v3.87.0";
 
 /* ═══ 가이드 플로우 (v1.42.0 · 원장님 지시 2026-08-21) ═══════════════════
    선의 **기본색은 전부 짙은 회색** — 고유색은 그 선이 "지금 차례"(가이드)이거나
@@ -1265,7 +1265,10 @@ function renderGuides() {
           if (grabbed(sp)) { drawGrab(frag, x, 0, x, H, w); return; }
           if (settled(sp)) { drawDone(frag, x, 0, x, H, w); return; }            /* v1.95.0 놓은 선 */
           if (sel) { drawLive(frag, x, 0, x, H, lc, w * S.look.weight * vW, blinkOf(sp), boost(sp), vOp); return; }
-          drawLine(frag, x, 0, x, H, lc, w * vW, op * vOp); return;
+          /* v3.87.0 — **센터선은 가로선 투명도와 무관하게 보인다** (원장님 신고 2026-12-24 「중앙선 보이게 할 것 — 예전엔 있었음」).
+             조용한 센터선만 가로 투명도(dimOp = 0.6·alpha)를 따라, 투명도를 10% 로 낮추자 6% 가 되어 사라졌다.
+             다른 조용한 세로선과 같은 규칙(VGREY_W·vW / VGREY_OP·vOp)으로 그린다 — 색은 센터 고유색 그대로. ⛔ op 로 되돌리지 말 것 (회귀 246). */
+          drawLine(frag, x, 0, x, H, lc, Math.max(w, VGREY_W) * vW, VGREY_OP * vOp, "pb-center"); return;
         }
         frag.appendChild(mk("line", {                       // 라벨 ↔ 선 연결 (헤일로 없음)
           x1: x, y1: 0, x2: x, y2: H, stroke: lc,
@@ -5793,18 +5796,23 @@ function lookPreview() {
   const L = S.look, f = document.createDocumentFragment();
   const grabTab = S.lookTab === "grab";
   const put = (x1, y1, x2, y2, hex, w, forceGrab, wMul = 1, opMul = 1) => {
+    /* v3.87.0 — **잡은 선·놓은 선 미리보기는 가로 굵기와 무관** (원장님 신고 2026-12-24 「잡은 선 굵기 미리보기 색상 안됨 ·
+       놓은 선 굵기 투명도 색상 적용 안됨 · 잡은 선에서 아치엣지 두께 위치 다름」).
+       작업 화면의 drawGrab·drawDone 은 선 고유 굵기(sp.w + 1.8)에 dragW·doneW 만 곱한다. 미리보기는 거기에 가로 굵기(11%)까지
+       곱해 선이 사라졌고, 남은 서브 라인 토막만 보여 자리가 달라 보였다. 가로 굵기를 도로 나누고 바닥을 깐다. ⛔ (회귀 247) */
+    const wr = L.weight ? w / L.weight : w;           /* 선 고유 굵기 × 1.45 (가로 굵기 배수 제거) */
     if (forceGrab === "done") {                       /* v1.95.0 — 놓은 선 미리보기 (drawDone 과 같은 규칙) */
       f.appendChild(mk("line", { x1, y1, x2, y2, stroke: L.doneC || "#FFFFFF",
-        "stroke-width": w * (L.doneW != null ? L.doneW : 1),
-        "stroke-opacity": L.doneOp != null ? L.doneOp : 1, "stroke-linecap": "round" }));
+        "stroke-width": 0.5 + wr * (L.doneW != null ? L.doneW : 1),
+        "stroke-opacity": 0.3 + 0.7 * (L.doneOp != null ? L.doneOp : 1), "stroke-linecap": "round", class: "pv-done" }));
       return;
     }
     if (forceGrab) {                                  /* 잡은 선 탭 — drawGrab 과 같은 규칙 */
-      const gw = w * (L.dragW || 1), op = L.dragOp != null ? L.dragOp : 1, e = L.dragEdge || "none";
+      const gw = 0.5 + wr * (L.dragW || 1), op = 0.3 + 0.7 * (L.dragOp != null ? L.dragOp : 1), e = L.dragEdge || "none";
       if (e !== "none") f.appendChild(mk("line", { x1, y1, x2, y2, stroke: e, "stroke-width": gw + 4,
         "stroke-opacity": .95 * op, "stroke-linecap": "round" }));
       f.appendChild(mk("line", { x1, y1, x2, y2, stroke: L.dragCore || "#14161B", "stroke-width": gw,
-        "stroke-opacity": op, "stroke-linecap": "round" }));
+        "stroke-opacity": op, "stroke-linecap": "round", class: "pv-grab" }));
       return;
     }
     /* v3.85.0 — **미리보기 선은 항상 보인다** (원장님 신고 2026-12-24 「앞두께 앞머리 가로선이 화면에 없다 · 꼬리선이 없다 ·
@@ -6310,20 +6318,49 @@ function applyExposureBrightness() { applyPhotoFilter(); }
    ⚠️ 이 값은 **화면에만** 걸립니다 — 판독은 v3.54.0 이후 원본 화소로만 하므로(photoPixels =
    photoPixelsRaw) 자·미러링 숫자는 한 글자도 바뀌지 않습니다(회귀 220 이 잠급니다).
    ⛔ 더 올리지 마세요 — 165 부터는 밝은 피부의 하이라이트가 뭉개지기 시작합니다. */
-const AIFIX_MID = 155;        // 화면 밝기의 목표 중앙값 (0~255)
+const AIFIX_MID = 155;        // 화면 밝기의 목표 중앙값 (0~255) — 피부를 못 찾았을 때만 쓰는 옛 잣대
 const AIFIX_SPREAD = 150;     // 5%~95% 밝기 폭의 목표 (대비가 이 값을 맞춘다)
-function aiFixAuto() {
+/* ⭐⭐⭐ v3.87.0 — **피부 기준 자동 밝기** (원장님 지시 2026-12-24: 「밝기가 넘 어둡다 · 자동보정으로 기본 이 정도 되는 밝기로 ·
+   저 번호를 저장하는 게 아니라 모든 사진이 어떤 밝기라도 기본 조정」 → 「맞춰」).
+   옛 잣대는 **캔버스 전체**의 중앙값이었다 — 사진 밖 흰 여백·밝은 벽·검은 머리가 섞여, 정작 얼굴 피부는 어둡게 남았다
+   (원장님 화면 실측: 자동값 피부 중앙 113 · 원장님이 손으로 맞춘 화면(밝기 28) 피부 중앙 158).
+   ① 피부 화소만 고른다(YCbCr 피부 범위 · 머리카락·눈썹·배경·흰 여백 제외) ② **화면에 보이는 피부 중앙값이 AIFIX_SKIN(158)** 이 되게
+      밝기를 푼다 — 대비(127.5 축)까지 넣고 계산하므로 대비가 얼마든 결과 밝기는 같다 ③ 피부 상위 2% 가 AIFIX_SKIN_TOP(250)을
+      넘지 않게 밝기를 깎는다(하이라이트가 하얗게 날아가지 않는다) ④ 피부가 3% 미만이면 옛 잣대(AIFIX_MID)로.
+   선명 기본 40 → **60**(원장님이 손으로 맞춘 값). 판독은 원본 화소로만 하므로 자·미러링 숫자는 그대로다.
+   ⛔ 캔버스 전체 중앙값으로 되돌리지 말 것 · AIFIX_SKIN 을 바꾸려면 원장님 확인 (회귀 245). */
+const AIFIX_SKIN = 158, AIFIX_SKIN_TOP = 250, AIFIX_SKIN_MIN = 0.03, AIFIX_SHARP = 60;
+function aiFixMeasure() {
   const raw = photoPixelsRaw(1);
-  if (!raw) return false;
-  const lum = [];
+  if (!raw) return null;
+  const lum = [], skin = [];
   const d = raw.data, n = raw.width * raw.height;
-  for (let i = 0; i < n; i += 4) { const k = i * 4; lum.push(0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2]); }   /* 4화소에 하나 */
-  lum.sort((a, b) => a - b);
-  const q = (p) => lum[Math.max(0, Math.min(lum.length - 1, Math.round(p * (lum.length - 1))))];
-  const p5 = q(0.05), p50 = q(0.5), p95 = q(0.95);
-  const b = clamp(Math.round(((AIFIX_MID / Math.max(20, p50)) - 1) * 100 / 2) * 2, -40, 80);
-  const c = clamp(Math.round((AIFIX_SPREAD / Math.max(30, p95 - p5)) * 100 / 2) * 2, 100, 170);
-  S.aiFix.on = true; S.aiFix.touched = true; S.aiFix.b = b; S.aiFix.c = c; S.aiFix.s = 40;
+  for (let i = 0; i < n; i += 4) {                     /* 4화소에 하나 */
+    const k = i * 4, R = d[k], G = d[k + 1], B = d[k + 2];
+    const L = 0.2126 * R + 0.7152 * G + 0.0722 * B;
+    lum.push(L);
+    const Y = 0.299 * R + 0.587 * G + 0.114 * B;
+    const Cb = 128 - 0.168736 * R - 0.331264 * G + 0.5 * B, Cr = 128 + 0.5 * R - 0.418688 * G - 0.081312 * B;
+    if (Y > 40 && Cb >= 77 && Cb <= 127 && Cr >= 133 && Cr <= 173) skin.push(L);
+  }
+  const srt = (a) => a.sort((x, y) => x - y);
+  const q = (a, p) => a[Math.max(0, Math.min(a.length - 1, Math.round(p * (a.length - 1))))];
+  srt(lum); srt(skin);
+  const m = { p5: q(lum, 0.05), p50: q(lum, 0.5), p95: q(lum, 0.95), skinFrac: skin.length / Math.max(1, lum.length) };
+  if (m.skinFrac >= AIFIX_SKIN_MIN) { m.s50 = q(skin, 0.5); m.s98 = q(skin, 0.98); }
+  return m;
+}
+function aiFixAuto() {
+  const m = aiFixMeasure();
+  if (!m) return false;
+  const c = clamp(Math.round((AIFIX_SPREAD / Math.max(30, m.p95 - m.p5)) * 100 / 2) * 2, 100, 170);
+  let bf;
+  if (m.s50 != null) {
+    const inv = (v) => (v - 127.5) / (c / 100) + 127.5;          /* 대비를 거치기 전 밝기 */
+    bf = Math.min(inv(AIFIX_SKIN) / Math.max(20, m.s50), inv(AIFIX_SKIN_TOP) / Math.max(20, m.s98)) - 1;
+  } else bf = AIFIX_MID / Math.max(20, m.p50) - 1;
+  const b = clamp(Math.round(bf * 100 / 2) * 2, -40, 80);
+  S.aiFix.on = true; S.aiFix.touched = true; S.aiFix.b = b; S.aiFix.c = c; S.aiFix.s = AIFIX_SHARP;
   syncAiFixUI(); applyPhotoFilter();
   return true;
 }
@@ -8052,7 +8089,7 @@ window.PB = { S, DEFAULT_GUIDE, V_ANGLE_MAX, H_SPECS, V_SPECS,
   LINE_COLORS: { eye: "#3A3F4A", arch: LOOK_DEF.arch, tail: LOOK_DEF.tail, inner: LOOK_DEF.inner, innerDim: "#C9D1D6", neutral: "#14161B" },
   render, runFaceAI, loadPhoto, alignFromPupils, autoAlign, aiValueFor, imgToCanvas, posConfig,
   zoomMem, setZoomMem, applyZoomMem, rememberZoom, ZOOM_MEM_KEY,
-  AIFIX_MID, AIFIX_SPREAD,
+  AIFIX_MID, AIFIX_SPREAD, AIFIX_SKIN, AIFIX_SKIN_TOP, AIFIX_SHARP, aiFixMeasure, aiFixAuto: (typeof aiFixAuto === "function" ? aiFixAuto : null), VGREY_W, VGREY_OP,
   setLine, toggleEyeLock, focusOffLockedEye, EYE_LOCK_FALLBACK, eyeLockPos, EYELOCK_R, EYELOCK_HIT, drawEyeLockBadge, dragLineBy, dragManyBy, applyPos, aiPlaceLine,
   showNote, showHud, startBalAnim,   /* v3.15.0 — 미러링 애니메이션 검사용 */
   placeLinesFromEyes,
