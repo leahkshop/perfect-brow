@@ -739,6 +739,7 @@ body:not(.land) #railExtra{display:none}
   box-shadow:0 24px 60px rgba(0,0,0,.55)}
 .sheet-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
 .sheet-hd h3{margin:0;font-size:13px;font-weight:800}
+.sheet-hd .looklang{margin-left:auto;margin-right:8px;flex:none}
 .sheet-x{width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.06);
   border:1px solid var(--hair);color:var(--fg);font-size:13px}
 /* 가로 화면(390px 높이)에 한 화면으로 들어가야 하므로 아래쪽은 **2단**으로 나눈다
@@ -1270,6 +1271,8 @@ body:not(.land) #railLang{display:none}
   <div class="sheet-in">
     <div class="sheet-hd">
       <h3 data-i18n="set_title">설정 — 선 모양</h3>
+      <!-- v3.84.0 — 언어 바꾸기 (원장님 지시 2026-12-24 「설정 위쪽 언어변경 추가 영어/한글」) -->
+      <div class="seg looklang" id="lookLang"><button id="lookLangKo" class="on">한글</button><button id="lookLangEn">English</button></div>
       <button class="sheet-x" data-closesheet="mLook">✕</button>
     </div>
 
@@ -1291,7 +1294,6 @@ body:not(.land) #railLang{display:none}
         <!-- v1.83.0 — 조합 3개는 **미리보기 바로 밑**의 작은 카드 (원장님 지시 2026-08-27).
              ⛔ 시트 맨 위로 되돌리지 마세요 — 「무엇이 바뀌는지」가 미리보기 옆에 붙어 있어야 합니다. -->
         <div class="combo mini" id="lookCombo"></div>
-        <p class="setnote" data-i18n="set_prev_note">가는 연결선 = 서브 라인(가로 자에서 이너선까지). 선 이름이 그 선이 눈썹에서 놓이는 자리에 붙어 있습니다. 피부 톤은 아래 바를 끌어 바꿉니다.</p>
       </div>
       <!-- ③ 오른쪽 — 탭: 기본 선 / 잡은 선 -->
       <div>

@@ -83,7 +83,6 @@ const I18N = {
     /* v3.82.0 — 설정 시트 정리 (원장님 지시 2026-11-30) */
     set_hline_hd: "가로선 색", set_vline_hd: "세로선 색", set_kind_h: "가로선", set_kind_v: "세로선", set_kind_sub: "서브 라인",
     set_k_w: "굵기", set_k_len: "길이", set_op_lo: "투명", set_op_hi: "짙게", set_pal_more: "다른 색 ▸", set_pal_less: "◂ 접기",
-    set_prev_note: "가는 연결선 = 서브 라인(가로 자에서 이너선까지). 선 이름이 그 선이 눈썹에서 놓이는 자리에 붙어 있습니다. 피부 톤은 아래 바를 끌어 바꿉니다.",
     set_order: "가이드 순서", set_order_note: "▲▼ 로 순서를 바꾸고, 이름을 눌러 그 단계를 켜고 끕니다.",
     set_none: "없음", set_auto: "자동", set_light: "흰색", set_black: "검정", set_dark: "먹색",
     set_thin: "얇게", set_mid: "중간", set_thick: "두껍게",
@@ -263,7 +262,6 @@ const I18N = {
     set_vlines: "Verticals", set_vw: "V width",
     set_hline_hd: "Horizontal colour", set_vline_hd: "Vertical colour", set_kind_h: "Horizontal", set_kind_v: "Vertical", set_kind_sub: "Sub line",
     set_k_w: "Width", set_k_len: "Length", set_op_lo: "Clear", set_op_hi: "Solid", set_pal_more: "More ▸", set_pal_less: "◂ Less",
-    set_prev_note: "The thin connector is the sub line (ruler → inner line). Each name sits where that line lands on the brow. Drag the bar below to change skin tone.",
     set_order: "Guide order", set_order_note: "Reorder with ▲▼; tap a name to turn that step on or off.",
     set_none: "None", set_auto: "Auto", set_light: "White", set_black: "Black", set_dark: "Ink",
     set_thin: "Thin", set_mid: "Medium", set_thick: "Thick",
@@ -404,7 +402,7 @@ const t = (k) => (I18N[LANG] && I18N[LANG][k]) || I18N.ko[k] || k;
 
 /* 화면에 보여 주는 앱 버전 — ⚠️ 릴리스 때 sw.js 의 VERSION 과 **함께** 올리세요.
    폰(iOS PWA)은 캐시가 끈질겨서, 이 표시가 옛 버전이면 아직 업데이트 전입니다. */
-const APP_VERSION = "v3.82.0";
+const APP_VERSION = "v3.85.0";
 
 /* ═══ 가이드 플로우 (v1.42.0 · 원장님 지시 2026-08-21) ═══════════════════
    선의 **기본색은 전부 짙은 회색** — 고유색은 그 선이 "지금 차례"(가이드)이거나
@@ -746,11 +744,13 @@ const LOOK_KEY = "pb_look_v1";
    · 잡은 선 = **먹 심** · 테두리 없음 · 굵기 36% · 투명도 52%
    · 놓은 선 = **먹** · 굵기 23% · 투명도 18%
    ⛔ 값을 바꾸려면 원장님 확인을 먼저 받으세요. 회귀 112 가 이 값을 통째로 잠급니다. */
-const LOOK_DEF = { inner: "#14161B", arch: "#2E8BFF", tail: "#A855F7",
-                   vInner: "#14161B", vArch: "#14161B", vTail: "#14161B",
-                   edge: 0, edgeC: "none", weight: 0.43, hlen: 0.04, alpha: 0.55,
-                   dragCore: "#14161B", dragEdge: "none", dragW: 0.36, dragOp: 0.52,
-                   doneC: "#14161B", doneW: 0.23, doneOp: 0.18, subW: 1, subOp: 0.16,
+const LOOK_DEF = { /* v3.84.0 — 원장님 재확정 2026-12-24 「지금 저장상태를 기본 상태로」 (폰 스크린샷 4장).
+                      ⚠️ 세로선(vW·vOp·vlen)·서브 라인(subW·subOp·subLen)은 스크린샷에 없어 v3.80.0 값 그대로. */
+                   inner: "#A3E635", arch: "#2E8BFF", tail: "#A855F7",
+                   vInner: "#FFFFFF", vArch: "#14161B", vTail: "#14161B",
+                   edge: 70, edgeC: "none", weight: 0.11, hlen: 0.15, alpha: 0.10,
+                   dragCore: "#14161B", dragEdge: "none", dragW: 0.15, dragOp: 0.60,
+                   doneC: "#14161B", doneW: 0.94, doneOp: 0.40, subW: 1, subOp: 0.16,
                    vlen: 1, subLen: 1,
                    /* v3.77.0 — 세로선 굵기·투명도 **배수**. v3.80.0 원장님 기본 42% · 42%. 잡은 선·놓은 선 상태에는 안 곱한다. */
                    vW: 0.42, vOp: 0.42 };
@@ -5545,7 +5545,7 @@ function lookSet(patch) {
 /* ⭐ v3.82.0 — **색상표 접기** (원장님 지시 2026-11-30 「선 모두 나열하지 말고 접어두고, 현재색만 두고,
    접은것 펴기 하면 다른색 보기로 열어 볼수있게 해라」).
    색상표 하나(.pal · 세로선은 .vgrp 하나씩)가 한 단위다. 접혀 있으면 **지금 색 하나 + 「다른 색」** 만 보인다.
-   · 「다른 색」 또는 지금 색을 누르면 펼쳐진다 · 펼친 채 색을 고르면 그 색을 넣고 다시 접힌다.
+   · 「다른 색」 또는 지금 색을 누르면 펼쳐진다 · 펼친 채 색을 골라도 **펼친 채 그대로**(v3.84.0 · 접기는 사용자).
    · 고른 색이 목록에 없으면(.on 없음) 접지 않는다 — 접으면 아무것도 안 보인다.
    펼침 상태는 PAL_OPEN(세션 한정 · 저장 안 함) — 시트를 다시 열면 언제나 접힌 채 시작한다. */
 const PAL_OPEN = new Set();
@@ -5576,7 +5576,8 @@ function foldPals() {
             e.stopPropagation(); e.preventDefault();
             PAL_OPEN.add(id); foldPals(); return;
           }
-          PAL_OPEN.delete(id);                            /* 펼친 채 고름 → 넣고 다시 접힘 */
+          /* v3.84.0 — 펼친 채 골라도 **접지 않는다** (원장님 지시 2026-12-24 「색상 선택해도 자동으로 접지마라 · 사용자가 접기해라 ·
+             X 눌러 사용한 뒤 돌아올 때는 자동으로 접혀 있어라」). 접기는 「접기」 버튼, 시트를 다시 열면 btnLook 이 PAL_OPEN 을 비운다. */
         }, true);
       }
     });
@@ -5806,10 +5807,14 @@ function lookPreview() {
         "stroke-opacity": op, "stroke-linecap": "round" }));
       return;
     }
+    /* v3.85.0 — **미리보기 선은 항상 보인다** (원장님 신고 2026-12-24 「앞두께 앞머리 가로선이 화면에 없다 · 꼬리선이 없다 ·
+       색상 선택시 글자만 변경될 뿐」 → 시안 승인 「넣어」). 미리보기는 축소판이라 굵기 11%·투명도 10% 를 그대로 그리면 사라진다.
+       굵기·투명도에 **바닥**을 깐다 — 값을 올리면 그대로 더 굵고 짙어진다. 실제 작업 화면의 선에는 영향 없다. ⛔ 바닥을 빼지 말 것 (회귀 243). */
+    const pw = 1.1 + w * wMul, po = 0.5 + 0.5 * (L.alpha * opMul);
     if (hasEdge()) f.appendChild(mk("line", { x1, y1, x2, y2, stroke: edgeColorFor(hex),
-      "stroke-width": w * wMul * (1 + 2 * L.edge / 100), "stroke-opacity": L.alpha * opMul * .9, "stroke-linecap": "round" }));
-    f.appendChild(mk("line", { x1, y1, x2, y2, stroke: hex, "stroke-width": w * wMul,
-      "stroke-opacity": L.alpha * opMul, "stroke-linecap": "round", class: "pv-ruler" }));
+      "stroke-width": pw * (1 + 2 * L.edge / 100), "stroke-opacity": po * .9, "stroke-linecap": "round" }));
+    f.appendChild(mk("line", { x1, y1, x2, y2, stroke: hex, "stroke-width": pw,
+      "stroke-opacity": po, "stroke-linecap": "round", class: "pv-ruler" }));
   };
   /* ⭐ v3.39.0 — **한 칸**만 그린다 (예전엔 밝은 피부·어두운 피부 두 칸). 피부 톤은 슬라이더. */
   {
@@ -5880,7 +5885,16 @@ function lookPreview() {
                                : (LANG === "ko" ? "밝은 피부" : "Light skin"), "#FFFFFF", "start", 11);
   }
   svgP.setAttribute("viewBox", `0 0 ${PV_W} ${PV_H}`);
-  svgP.replaceChildren(f);
+  /* v3.84.0 — **사진 <image> 는 한 번 만든 것을 계속 쓴다** (원장님 신고 2026-12-24 「피부톤 변경시 검은색으로 블링킹된다」).
+     매번 새 <image> 로 갈아 끼우면 아이폰이 그때마다 사진을 다시 풀어 그리는 사이 검은 바탕이 비친다.
+     ⛔ replaceChildren(f) 로 되돌리지 말 것 (회귀 242). */
+  const keep = svgP.querySelector(":scope > image.pv-photo"), fresh = f.querySelector("image.pv-photo");
+  if (keep && fresh) {
+    fresh.remove();
+    while (keep.nextSibling) keep.nextSibling.remove();
+    while (svgP.firstChild !== keep) svgP.firstChild.remove();
+    svgP.appendChild(f);
+  } else svgP.replaceChildren(f);
 }
 $("btnLook").onclick = () => { S.lookSnap = { ...S.look }; PAL_OPEN.clear(); LOOK_KIND = "h"; lookTab("base"); buildLookUI(); $("mLook").classList.add("on"); };
 
@@ -6112,6 +6126,7 @@ function applyI18n() {
   });
   $("langKo").classList.toggle("on", LANG === "ko");
   $("langEn").classList.toggle("on", LANG === "en");
+  if ($("lookLangKo")) { $("lookLangKo").classList.toggle("on", LANG === "ko"); $("lookLangEn").classList.toggle("on", LANG === "en"); }
   /* v1.56.0 — 편집 화면 한/영 칩은 제거됐다(언어는 사진 선택 화면에서 고른다) */
   /* 라인 버튼 이름은 i18n 키로 만들어지므로 언어가 바뀌면 다시 그린다 */
   document.querySelectorAll(".lbtn").forEach((b) => {
@@ -6140,6 +6155,11 @@ function setLang(l) {
 /* ═══════════ 이벤트 배선 ═══════════ */
 $("langKo").onclick = () => setLang("ko");
 $("langEn").onclick = () => setLang("en");
+/* v3.84.0 — 설정 시트 위쪽 언어 바꾸기 (원장님 지시 2026-12-24 「설정 위쪽 언어변경 추가 영어/한글」).
+   홈 화면 버튼과 **같은 setLang** 을 쓴다 — 값이 두 군데로 갈리지 않는다. 시트 안 글자·미리보기 이름표는 다시 그린다. */
+const setLookLang = (l) => { setLang(l); buildLookUI(); lookPreview(); };
+$("lookLangKo").onclick = () => setLookLang("ko");
+$("lookLangEn").onclick = () => setLookLang("en");
 
 /* ═══ 사진 선택 중에는 화면을 어둡게 (v1.27.0) ═══════════════
    iOS 사진 선택 시트는 웹페이지 **바깥에서 OS 가 그리므로** 앱이 회전시킬 수 없다.
