@@ -402,7 +402,7 @@ const t = (k) => (I18N[LANG] && I18N[LANG][k]) || I18N.ko[k] || k;
 
 /* 화면에 보여 주는 앱 버전 — ⚠️ 릴리스 때 sw.js 의 VERSION 과 **함께** 올리세요.
    폰(iOS PWA)은 캐시가 끈질겨서, 이 표시가 옛 버전이면 아직 업데이트 전입니다. */
-const APP_VERSION = "v3.85.0";
+const APP_VERSION = "v3.86.0";
 
 /* ═══ 가이드 플로우 (v1.42.0 · 원장님 지시 2026-08-21) ═══════════════════
    선의 **기본색은 전부 짙은 회색** — 고유색은 그 선이 "지금 차례"(가이드)이거나
@@ -5810,7 +5810,12 @@ function lookPreview() {
     /* v3.85.0 — **미리보기 선은 항상 보인다** (원장님 신고 2026-12-24 「앞두께 앞머리 가로선이 화면에 없다 · 꼬리선이 없다 ·
        색상 선택시 글자만 변경될 뿐」 → 시안 승인 「넣어」). 미리보기는 축소판이라 굵기 11%·투명도 10% 를 그대로 그리면 사라진다.
        굵기·투명도에 **바닥**을 깐다 — 값을 올리면 그대로 더 굵고 짙어진다. 실제 작업 화면의 선에는 영향 없다. ⛔ 바닥을 빼지 말 것 (회귀 243). */
-    const pw = 1.1 + w * wMul, po = 0.5 + 0.5 * (L.alpha * opMul);
+    /* v3.86.0 — **세로선은 가로선 값과 따로** (원장님 신고 2026-12-24 「세로선 굵기 투명도 조절 안됨」).
+       작업 화면의 조용한 세로선은 VGREY_W·vW / VGREY_OP·vOp 로 가로 굵기·투명도와 무관한데, 미리보기는 가로 값(11%·10%)에
+       곱해 그려 세로 바를 움직여도 거의 안 변했다. 세로선(x1 === x2)은 vW·vOp 만으로 그린다. ⛔ 가로 값에 다시 곱하지 말 것 (회귀 244). */
+    const vert = x1 === x2;
+    const pw = vert ? 0.5 + VGREY_W * 1.45 * wMul : 1.1 + w * wMul,
+          po = vert ? 0.25 + 0.75 * opMul : 0.5 + 0.5 * (L.alpha * opMul);
     if (hasEdge()) f.appendChild(mk("line", { x1, y1, x2, y2, stroke: edgeColorFor(hex),
       "stroke-width": pw * (1 + 2 * L.edge / 100), "stroke-opacity": po * .9, "stroke-linecap": "round" }));
     f.appendChild(mk("line", { x1, y1, x2, y2, stroke: hex, "stroke-width": pw,
